@@ -9,7 +9,7 @@ export function setUnauthorizedHandler(callback) {
 }
 
 const axiosClient = axios.create({
-  baseURL: 'http://localhost:8080',
+  baseURL: 'https://warmgridlink.duckdns.org',
   headers: {
     'Content-Type': 'application/json',
   },
