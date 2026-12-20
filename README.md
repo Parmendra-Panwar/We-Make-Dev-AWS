@@ -12,6 +12,8 @@
 5. **Reservation:** RequestId, inventoryId, quantity, expiryTime, status.
 6. **InventoryTransaction:** InventoryId, transactionType, quantity, requestId, timestamp.
 
+`create table : node scripts/createTables.js`
+
 ### 3. Geospatial Inventory Discovery
 - Generate gridId using latitude and longitude.
 - Search the current grid and its 8 neighbouring grids.
