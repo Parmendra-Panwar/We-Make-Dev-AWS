@@ -1,7 +1,7 @@
 import express from "express";
 const router = express.Router();
 
-import * as temporaryInventoryController from "../controller/TemporaryInventory.js";
+import * as temporaryInventoryController from "../controller/temporaryInventory.js";
 import { isloggedIn } from "../Validators/isAuthenticated.js";
 import wrapAsync from "../utils/wrapAsync.js";
 

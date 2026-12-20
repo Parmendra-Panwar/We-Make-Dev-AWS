@@ -11,11 +11,11 @@ import { TABLES } from "../config/tables.js";
 import {
   findReservationById,
   findReservationsByRequest,
-} from "../models/reservation.js";
+} from "../models/Reservation.js";
 
 import {
   findRequestById,
-} from "../models/request.js";
+} from "../models/Request.js";
 
 const db = connectDB();
 
@@ -117,7 +117,7 @@ export const fulfillReservation = async (req, res) => {
     // Temporary inventory belongs to the volunteer
     // who listed the stock.
     const { findTemporaryInventoryById } =
-      await import("../models/temporaryInventory.js");
+      await import("../models/TemporaryInventory.js");
 
     const temporaryInventory =
       await findTemporaryInventoryById(
@@ -199,15 +199,25 @@ export const fulfillReservation = async (req, res) => {
                 [primaryKey]: reservation.inventoryId,
               },
 
-              UpdateExpression: `
-                SET totalStock = totalStock - :quantity,
-                    reservedStock = reservedStock - :quantity
-              `,
+              UpdateExpression:
+                reservation.inventoryType === "permanent"
+                  ? `
+                    SET totalStock = totalStock - :quantity,
+                        reservedStock = reservedStock - :quantity
+                  `
+                  : `
+                    SET reservedStock = reservedStock - :quantity
+                  `,
 
-              ConditionExpression: `
-                reservedStock >= :quantity
-                AND totalStock >= :quantity
-              `,
+              ConditionExpression:
+                reservation.inventoryType === "permanent"
+                  ? `
+                    reservedStock >= :quantity
+                    AND totalStock >= :quantity
+                  `
+                  : `
+                    reservedStock >= :quantity
+                  `,
 
               ExpressionAttributeValues: {
                 ":quantity": quantity,
@@ -354,7 +364,7 @@ export const releaseReservation = async (req, res) => {
       req.user.inventoryId === reservation.inventoryId;
   } else {
     const { findTemporaryInventoryById } =
-      await import("../models/temporaryInventory.js");
+      await import("../models/TemporaryInventory.js");
 
     const temporaryInventory =
       await findTemporaryInventoryById(

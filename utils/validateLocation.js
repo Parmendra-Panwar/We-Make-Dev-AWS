@@ -1,3 +1,5 @@
+import { ExpressError } from "./ExpressError.js";
+
 export default (location) => {
   if (
     !location ||

@@ -7,6 +7,9 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import { TABLES } from "../config/tables.js";
+import connectDB from "../config/db.js";
+
+const db = connectDB();
 
 import {
   createTemporaryInventory,

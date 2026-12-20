@@ -3,14 +3,16 @@ import { TABLES } from "../config/tables.js";
 import { hashPassword } from "../utils/password.js";
 import { randomUUID } from "node:crypto";
 import { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import connectDB from "../config/db.js";
 
+const db = connectDB();
 const model = createModel(TABLES.INVENTORY, "inventoryId");
 
 export const createInventory = async (data) => {
   const passwordHash = await hashPassword(data.password);
 
   return model.create({
-    ownerId: data.ownerId,
+    ownerId: data.ownerId || randomUUID(),
     name: data.name,
     email: data.email.toLowerCase(),
     passwordHash,

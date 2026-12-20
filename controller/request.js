@@ -14,7 +14,7 @@ import {
   findRequestById,
   findRequestsByVolunteer,
   updateRequest,
-} from "../models/request.js";
+} from "../models/Request.js";
 
 import { findInventoryByGrid } from "../models/Inventory.js";
 
@@ -25,7 +25,7 @@ import {
   generateGridRings,
   getCoordinates,
   haversineDistance,
-} from "../utils/geoUtils.js";
+} from "../utils/gridCalculation.js";
 
 const db = connectDB();
 

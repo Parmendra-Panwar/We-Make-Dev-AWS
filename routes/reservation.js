@@ -5,10 +5,10 @@ import {
   getRequestReservations,
   fulfillReservation,
   releaseReservation,
-} from "../controllers/reservationController.js";
+} from "../controller/reservation.js";
 
-import { isloggedIn } from "../middlewares/isLoggedIn.js";
-import { wrapAsync } from "../utils/wrapAsync.js";
+import { isloggedIn } from "../Validators/isAuthenticated.js";
+import wrapAsync from "../utils/wrapAsync.js";
 
 const router = express.Router();
 
