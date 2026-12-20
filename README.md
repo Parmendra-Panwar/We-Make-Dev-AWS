@@ -7,10 +7,12 @@
 ### 2. Core Models
 1. **Volunteer:** Name, contact, location, verification status.
 2. **Inventory:** Owner, fixed location (lat/lon), gridId, totalStock, availableStock.
-3. **TemporaryInventory:** Volunteer, quantity, lat/lon, gridId, expiryDate, availableStock, status.
+3. **TemporaryInventory:** Volunteer, quantity, lat/lon, gridId, expiryDate, availableStock, status, reservedStock.
 4. **Request:** Volunteer, requestedQuantity, location, status, fulfilledQuantity.
 5. **Reservation:** RequestId, inventoryId, quantity, expiryTime, status.
 6. **InventoryTransaction:** InventoryId, transactionType, quantity, requestId, timestamp.
+
+`create table : node scripts/createTables.js`
 
 ### 3. Geospatial Inventory Discovery
 - Generate gridId using latitude and longitude.
