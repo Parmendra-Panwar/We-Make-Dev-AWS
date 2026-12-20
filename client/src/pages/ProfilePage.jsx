@@ -2,42 +2,77 @@ import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import AlertBanner from '../components/common/AlertBanner'
 import Card from '../components/common/Card'
+import LocationInputs from '../components/common/LocationInputs'
 import StatusBadge from '../components/common/StatusBadge'
-import { updateUserProfile } from '../features/auth/authSlice'
-import { USER_ROLES } from '../constants/statusLabels'
+import {
+  clearAuthError,
+  clearAuthSuccessMessage,
+  updatePassword,
+  updateProfile,
+} from '../features/auth/authSlice'
+import { USER_ROLES, VERIFICATION_STATUS } from '../constants/statusLabels'
 
 export default function ProfilePage() {
-  const { user } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
+  const { user, loading, error, successMessage } = useSelector((state) => state.auth)
 
   const [name, setName] = useState(user?.name || '')
-  const [email, setEmail] = useState(user?.email || '')
+  const [contact, setContact] = useState(user?.contact || '')
+  const [lat, setLat] = useState(user?.location?.lat ? String(user.location.lat) : '')
+  const [lon, setLon] = useState(user?.location?.lon ? String(user.location.lon) : '')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
-  const [statusMessage, setStatusMessage] = useState('')
-  const [errorMessage, setErrorMessage] = useState('')
+  const [localError, setLocalError] = useState('')
 
-  const handleProfileSave = (e) => {
+  const isVolunteer = user?.accountType === USER_ROLES.VOLUNTEER
+  const verificationStatus = user?.verificationStatus || VERIFICATION_STATUS.PENDING
+
+  const handleProfileSave = async (e) => {
     e.preventDefault()
-    setErrorMessage('')
-    if (!name.trim() || !email.trim()) {
-      setErrorMessage('Name and email are required.')
+    setLocalError('')
+
+    const payload = {}
+    if (name.trim()) payload.name = name.trim()
+    if (isVolunteer && contact.trim()) payload.contact = contact.trim()
+
+    if (lat !== '' || lon !== '') {
+      const parsedLat = Number(lat)
+      const parsedLon = Number(lon)
+      if (Number.isNaN(parsedLat) || Number.isNaN(parsedLon) || lat === '' || lon === '') {
+        setLocalError('Please enter both latitude and longitude coordinates.')
+        return
+      }
+      payload.location = { lat: parsedLat, lon: parsedLon }
+    }
+
+    if (Object.keys(payload).length === 0) {
+      setLocalError('Please update at least one profile field.')
       return
     }
-    dispatch(updateUserProfile({ name: name.trim(), email: email.trim() }))
-    setStatusMessage('Profile details updated.')
+
+    await dispatch(updateProfile(payload))
   }
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = async (e) => {
     e.preventDefault()
-    setErrorMessage('')
+    setLocalError('')
+
     if (!currentPassword || newPassword.length < 6) {
-      setErrorMessage('Enter your current password and a new password of at least 6 characters.')
+      setLocalError('Enter your current password and a new password of at least 6 characters.')
       return
     }
-    setCurrentPassword('')
-    setNewPassword('')
-    setStatusMessage('Password updated.')
+
+    const resultAction = await dispatch(
+      updatePassword({
+        currentPassword,
+        newPassword,
+      })
+    )
+
+    if (updatePassword.fulfilled.match(resultAction)) {
+      setCurrentPassword('')
+      setNewPassword('')
+    }
   }
 
   return (
@@ -49,31 +84,38 @@ export default function ProfilePage() {
             Update your account details and password.
           </p>
         </div>
-        {user?.role === USER_ROLES.VOLUNTEER && (
+        {isVolunteer && (
           <StatusBadge
-            status={user?.is_verified ? 'verified' : 'pending'}
-            label={user?.is_verified ? 'Verified Volunteer' : 'Verification Pending'}
+            status={verificationStatus}
+            label={
+              verificationStatus === VERIFICATION_STATUS.VERIFIED
+                ? 'Verified Volunteer'
+                : 'Verification Pending'
+            }
           />
         )}
       </div>
 
-      {statusMessage && (
+      {successMessage && (
         <AlertBanner
           type="success"
-          message={statusMessage}
-          onClose={() => setStatusMessage('')}
+          message={successMessage}
+          onClose={() => dispatch(clearAuthSuccessMessage())}
         />
       )}
 
-      {errorMessage && (
+      {(localError || error) && (
         <AlertBanner
           type="error"
-          message={errorMessage}
-          onClose={() => setErrorMessage('')}
+          message={localError || error}
+          onClose={() => {
+            setLocalError('')
+            dispatch(clearAuthError())
+          }}
         />
       )}
 
-      <Card title="Profile Information">
+      <Card title="Profile Information" subtitle={`Signed in as ${user?.email || '—'}`}>
         <form onSubmit={handleProfileSave} className="space-y-4">
           <div>
             <label htmlFor="profile-name" className="block text-sm font-medium text-slate-700">
@@ -84,30 +126,41 @@ export default function ProfilePage() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              placeholder="Enter your name"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-              required
             />
           </div>
 
-          <div>
-            <label htmlFor="profile-email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="profile-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-              required
-            />
-          </div>
+          {isVolunteer && (
+            <div>
+              <label htmlFor="profile-contact" className="block text-sm font-medium text-slate-700">
+                Contact Number
+              </label>
+              <input
+                id="profile-contact"
+                type="tel"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                placeholder="+91-9826011111"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+              />
+            </div>
+          )}
+
+          <LocationInputs
+            lat={lat}
+            lon={lon}
+            onLatChange={setLat}
+            onLonChange={setLon}
+            required={false}
+          />
 
           <button
             type="submit"
-            className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+            disabled={loading}
+            className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
           >
-            Save Profile
+            {loading ? 'Saving...' : 'Save Profile'}
           </button>
         </form>
       </Card>
@@ -144,9 +197,10 @@ export default function ProfilePage() {
 
           <button
             type="submit"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            disabled={loading}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            Update Password
+            {loading ? 'Updating...' : 'Update Password'}
           </button>
         </form>
       </Card>

@@ -1,16 +1,26 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import Card from '../components/common/Card'
 import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import StatusBadge from '../components/common/StatusBadge'
+import { fetchMyRequests } from '../features/requests/requestsSlice'
+import { formatCoordinates, formatDateTime } from '../utils/formatters'
+import { VERIFICATION_STATUS } from '../constants/statusLabels'
 
 export default function VolunteerDashboardPage() {
+  const dispatch = useDispatch()
   const { user } = useSelector((state) => state.auth)
   const { items: requests, loading: requestsLoading } = useSelector((state) => state.requests)
   const { items: listings, loading: listingsLoading } = useSelector((state) => state.listings)
 
-  const isVerified = Boolean(user?.is_verified)
+  useEffect(() => {
+    dispatch(fetchMyRequests())
+  }, [dispatch])
+
+  const verificationStatus = user?.verificationStatus || VERIFICATION_STATUS.PENDING
+  const isVerified = verificationStatus === VERIFICATION_STATUS.VERIFIED
 
   return (
     <div className="space-y-6">
@@ -42,19 +52,21 @@ export default function VolunteerDashboardPage() {
         title="Volunteer Profile & Verification"
         action={
           <StatusBadge
-            status={isVerified ? 'verified' : 'pending'}
+            status={verificationStatus}
             label={isVerified ? 'Verified Volunteer' : 'Verification Pending'}
           />
         }
       >
         <div className="grid gap-4 text-sm sm:grid-cols-3">
           <div>
-            <span className="block text-xs font-medium text-slate-500">Name</span>
-            <span className="font-medium text-slate-900">{user?.name || 'Volunteer'}</span>
-          </div>
-          <div>
             <span className="block text-xs font-medium text-slate-500">Email</span>
             <span className="font-medium text-slate-900">{user?.email || '—'}</span>
+          </div>
+          <div>
+            <span className="block text-xs font-medium text-slate-500">Volunteer ID</span>
+            <span className="font-mono text-xs font-medium text-slate-900">
+              {user?.id || user?.volunteerId || '—'}
+            </span>
           </div>
           <div>
             <span className="block text-xs font-medium text-slate-500">Sharing Access</span>
@@ -96,16 +108,17 @@ export default function VolunteerDashboardPage() {
           ) : (
             <ul className="divide-y divide-slate-100">
               {requests.slice(0, 4).map((req) => (
-                <li key={req.id} className="flex items-center justify-between gap-3 py-3">
+                <li key={req.requestId} className="flex items-center justify-between gap-3 py-3">
                   <div>
                     <Link
-                      to={`/requests/${req.id}`}
+                      to={`/requests/${req.requestId}`}
                       className="text-sm font-semibold text-slate-900 hover:text-sky-700"
                     >
-                      Quantity: {req.quantity}
+                      Requested: {req.requestedQuantity} units
                     </Link>
                     <p className="text-xs text-slate-500">
-                      Location: {req.location} • Max distance: {req.max_distance} km
+                      Reserved: {req.reservedQuantity ?? 0} • Fulfilled: {req.fulfilledQuantity ?? 0} •{' '}
+                      {formatCoordinates(req.location)}
                     </p>
                   </div>
                   <StatusBadge status={req.status} />
@@ -118,7 +131,7 @@ export default function VolunteerDashboardPage() {
         {/* Temporary Item Listings */}
         <Card
           title="My Shared Item Listings"
-          subtitle="Temporary extra supplies you have offered."
+          subtitle="Temporary extra supplies listed in this session."
           action={
             <Link to="/share-items" className="text-sm font-medium text-sky-700 hover:text-sky-800">
               Manage
@@ -135,16 +148,19 @@ export default function VolunteerDashboardPage() {
           ) : (
             <ul className="divide-y divide-slate-100">
               {listings.slice(0, 4).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 py-3">
+                <li
+                  key={item.temporaryInventoryId}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
-                      Quantity: {item.quantity}
+                      Quantity: {item.quantity} (Available: {item.availableStock ?? item.quantity})
                     </p>
                     <p className="text-xs text-slate-500">
-                      Location: {item.location} • Expires: {item.expiry_date}
+                      {formatCoordinates(item.location)} • Expires: {formatDateTime(item.expiryDate)}
                     </p>
                   </div>
-                  <StatusBadge status={item.status || 'active'} label="Active" />
+                  <StatusBadge status={item.status || 'available'} label={item.status || 'available'} />
                 </li>
               ))}
             </ul>

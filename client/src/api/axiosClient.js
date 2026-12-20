@@ -1,19 +1,46 @@
 import axios from 'axios'
+import { getToken, clearAuthStorage } from '../utils/storage'
+import { isTokenExpired } from '../utils/jwt'
+
+let onUnauthorizedCallback = null
+
+export function setUnauthorizedHandler(callback) {
+  onUnauthorizedCallback = callback
+}
 
 const axiosClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
+  baseURL: 'http://localhost:8080',
   headers: {
     'Content-Type': 'application/json',
   },
 })
 
-// Attach auth token when available
 axiosClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('warmgrid_token')
+  const token = getToken()
   if (token) {
+    if (isTokenExpired(token)) {
+      clearAuthStorage()
+      if (onUnauthorizedCallback) {
+        onUnauthorizedCallback()
+      }
+      return Promise.reject(new Error('Session expired. Please log in again.'))
+    }
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
 })
+
+axiosClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      clearAuthStorage()
+      if (onUnauthorizedCallback) {
+        onUnauthorizedCallback()
+      }
+    }
+    return Promise.reject(error)
+  }
+)
 
 export default axiosClient

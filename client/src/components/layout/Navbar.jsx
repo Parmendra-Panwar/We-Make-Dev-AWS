@@ -17,7 +17,7 @@ export default function Navbar() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
-  const role = user?.role
+  const role = user?.accountType
 
   const handleLogout = () => {
     dispatch(logout())
@@ -31,7 +31,7 @@ export default function Navbar() {
         { to: '/login', label: 'Log In' },
         { to: '/signup', label: 'Sign Up' },
       ]
-    : role === USER_ROLES.OWNER
+    : role === USER_ROLES.INVENTORY
       ? [
           { to: '/owner', label: 'Owner Dashboard' },
           { to: '/reservations', label: 'Reservations' },

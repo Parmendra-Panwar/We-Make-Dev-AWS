@@ -3,45 +3,40 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import AlertBanner from '../components/common/AlertBanner'
 import Card from '../components/common/Card'
-import {
-  clearAuthError,
-  setAuthError,
-  setAuthLoading,
-  setAuthSuccess,
-} from '../features/auth/authSlice'
+import { clearAuthError, loginUser } from '../features/auth/authSlice'
 import { USER_ROLES } from '../constants/statusLabels'
 
 export default function LoginPage() {
+  const [accountType, setAccountType] = useState(USER_ROLES.VOLUNTEER)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState(USER_ROLES.VOLUNTEER)
+  const [localError, setLocalError] = useState('')
+
   const { loading, error } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setLocalError('')
+
     if (!email.trim() || !password.trim()) {
-      dispatch(setAuthError('Please enter both your email and password.'))
+      setLocalError('Please enter both your email and password.')
       return
     }
 
-    dispatch(setAuthLoading(true))
-
-    // Base UI placeholder until API integration is wired
-    dispatch(
-      setAuthSuccess({
-        user: {
-          name: email.split('@')[0] || 'User',
-          email: email.trim(),
-          role,
-          is_verified: role === USER_ROLES.OWNER,
-        },
-        token: 'placeholder-session-token',
+    const resultAction = await dispatch(
+      loginUser({
+        accountType,
+        email: email.trim(),
+        password,
       })
     )
 
-    navigate(role === USER_ROLES.OWNER ? '/owner' : '/volunteer')
+    if (loginUser.fulfilled.match(resultAction)) {
+      const role = resultAction.payload?.user?.accountType || accountType
+      navigate(role === USER_ROLES.INVENTORY ? '/owner' : '/volunteer')
+    }
   }
 
   return (
@@ -51,13 +46,31 @@ export default function LoginPage() {
         subtitle="Access your volunteer or inventory owner workspace."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
+          {(localError || error) && (
             <AlertBanner
               type="error"
-              message={error}
-              onClose={() => dispatch(clearAuthError())}
+              message={localError || error}
+              onClose={() => {
+                setLocalError('')
+                dispatch(clearAuthError())
+              }}
             />
           )}
+
+          <div>
+            <label htmlFor="login-role" className="block text-sm font-medium text-slate-700">
+              Account Type
+            </label>
+            <select
+              id="login-role"
+              value={accountType}
+              onChange={(e) => setAccountType(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+            >
+              <option value={USER_ROLES.VOLUNTEER}>Volunteer</option>
+              <option value={USER_ROLES.INVENTORY}>Inventory Owner</option>
+            </select>
+          </div>
 
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
@@ -87,21 +100,6 @@ export default function LoginPage() {
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
               required
             />
-          </div>
-
-          <div>
-            <label htmlFor="login-role" className="block text-sm font-medium text-slate-700">
-              Account Role
-            </label>
-            <select
-              id="login-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-            >
-              <option value={USER_ROLES.VOLUNTEER}>Volunteer</option>
-              <option value={USER_ROLES.OWNER}>Inventory Owner</option>
-            </select>
           </div>
 
           <button

@@ -5,88 +5,114 @@ import Card from '../components/common/Card'
 import ConfirmModal from '../components/common/ConfirmModal'
 import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
+import LocationInputs from '../components/common/LocationInputs'
+import StatusBadge from '../components/common/StatusBadge'
 import {
-  addListing,
   clearListingsError,
-  removeListingFromState,
-  setListingsError,
-  updateListingInState,
+  clearListingsSuccess,
+  createTemporaryListing,
+  deleteTemporaryListing,
+  updateTemporaryListing,
 } from '../features/listings/listingsSlice'
+import {
+  formatCoordinates,
+  formatDateInput,
+  formatDateTime,
+  toIsoEndOfDay,
+} from '../utils/formatters'
+import { VERIFICATION_STATUS } from '../constants/statusLabels'
 
 export default function ShareItemsPage() {
   const { user } = useSelector((state) => state.auth)
-  const { items: listings, loading, error } = useSelector((state) => state.listings)
+  const { items: listings, loading, error, successMessage } = useSelector(
+    (state) => state.listings
+  )
   const dispatch = useDispatch()
 
-  const isVerified = Boolean(user?.is_verified)
+  const isVerified = user?.verificationStatus === VERIFICATION_STATUS.VERIFIED
 
   const [quantity, setQuantity] = useState('')
-  const [location, setLocation] = useState('')
+  const [lat, setLat] = useState(user?.location?.lat ? String(user.location.lat) : '')
+  const [lon, setLon] = useState(user?.location?.lon ? String(user.location.lon) : '')
   const [expiryDate, setExpiryDate] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [successMsg, setSuccessMsg] = useState('')
+  const [localError, setLocalError] = useState('')
 
   const resetForm = () => {
     setQuantity('')
-    setLocation('')
     setExpiryDate('')
     setEditingId(null)
+    setLocalError('')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setSuccessMsg('')
+    setLocalError('')
     const qty = Number(quantity)
 
-    if (!qty || qty <= 0 || !location.trim() || !expiryDate) {
-      dispatch(setListingsError('Please provide a valid quantity, location, and expiry date.'))
+    if (!qty || qty <= 0) {
+      setLocalError('Please enter a positive quantity.')
       return
     }
 
     if (editingId) {
-      dispatch(
-        updateListingInState({
+      const resultAction = await dispatch(
+        updateTemporaryListing({
           id: editingId,
-          quantity: qty,
-          location: location.trim(),
-          expiry_date: expiryDate,
+          payload: { quantity: qty },
         })
       )
-      setSuccessMsg('Temporary listing updated.')
-      resetForm()
+      if (updateTemporaryListing.fulfilled.match(resultAction)) {
+        resetForm()
+      }
       return
     }
 
-    dispatch(
-      addListing({
-        id: `listing-${Date.now()}`,
+    const parsedLat = Number(lat)
+    const parsedLon = Number(lon)
+    if (lat === '' || lon === '' || Number.isNaN(parsedLat) || Number.isNaN(parsedLon)) {
+      setLocalError('Please enter valid latitude and longitude coordinates.')
+      return
+    }
+
+    if (!expiryDate) {
+      setLocalError('Please select an expiry date.')
+      return
+    }
+
+    const resultAction = await dispatch(
+      createTemporaryListing({
         quantity: qty,
-        location: location.trim(),
-        expiry_date: expiryDate,
-        status: 'active',
+        location: { lat: parsedLat, lon: parsedLon },
+        expiryDate: toIsoEndOfDay(expiryDate),
       })
     )
-    setSuccessMsg('Temporary listing created.')
-    resetForm()
+
+    if (createTemporaryListing.fulfilled.match(resultAction)) {
+      resetForm()
+    }
   }
 
   const startEditing = (item) => {
-    setEditingId(item.id)
+    setEditingId(item.temporaryInventoryId)
     setQuantity(String(item.quantity))
-    setLocation(item.location)
-    setExpiryDate(item.expiry_date)
-    setSuccessMsg('')
+    if (item.location) {
+      setLat(String(item.location.lat))
+      setLon(String(item.location.lon))
+    }
+    setExpiryDate(formatDateInput(item.expiryDate))
+    setLocalError('')
   }
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget) return
-    dispatch(removeListingFromState(deleteTarget.id))
-    if (editingId === deleteTarget.id) {
+    const targetId = deleteTarget.temporaryInventoryId
+    setDeleteTarget(null)
+    const resultAction = await dispatch(deleteTemporaryListing(targetId))
+    if (deleteTemporaryListing.fulfilled.match(resultAction) && editingId === targetId) {
       resetForm()
     }
-    setDeleteTarget(null)
-    setSuccessMsg('Temporary listing removed.')
   }
 
   return (
@@ -101,25 +127,39 @@ export default function ShareItemsPage() {
       {!isVerified && (
         <AlertBanner
           type="warning"
-          message="Your volunteer registration is pending verification by an inventory owner. Some sharing features may be restricted until verified."
+          message="Your volunteer registration is currently pending verification by an inventory owner. Verified status is required before listing temporary inventory."
         />
       )}
 
-      {successMsg && (
-        <AlertBanner type="success" message={successMsg} onClose={() => setSuccessMsg('')} />
+      {successMessage && (
+        <AlertBanner
+          type="success"
+          message={successMessage}
+          onClose={() => dispatch(clearListingsSuccess())}
+        />
       )}
 
-      {error && (
+      {(localError || error) && (
         <AlertBanner
           type="error"
-          message={error}
-          onClose={() => dispatch(clearListingsError())}
+          message={localError || error}
+          onClose={() => {
+            setLocalError('')
+            dispatch(clearListingsError())
+          }}
         />
       )}
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <Card title={editingId ? 'Update Listing' : 'Create Temporary Listing'}>
+          <Card
+            title={editingId ? 'Update Listing Quantity' : 'Create Temporary Listing'}
+            subtitle={
+              editingId
+                ? 'Update the quantity for this temporary listing.'
+                : undefined
+            }
+          >
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="share-qty" className="block text-sm font-medium text-slate-700">
@@ -131,40 +171,40 @@ export default function ShareItemsPage() {
                   min="1"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  placeholder="e.g. 15"
+                  placeholder="e.g. 8"
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
                   required
                 />
               </div>
 
-              <div>
-                <label htmlFor="share-location" className="block text-sm font-medium text-slate-700">
-                  Pickup Location
-                </label>
-                <input
-                  id="share-location"
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Address or pickup point"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-                  required
-                />
-              </div>
+              {!editingId && (
+                <>
+                  <LocationInputs
+                    lat={lat}
+                    lon={lon}
+                    onLatChange={setLat}
+                    onLonChange={setLon}
+                    label="Pickup Coordinates"
+                  />
 
-              <div>
-                <label htmlFor="share-expiry" className="block text-sm font-medium text-slate-700">
-                  Expiry Date
-                </label>
-                <input
-                  id="share-expiry"
-                  type="date"
-                  value={expiryDate}
-                  onChange={(e) => setExpiryDate(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-                  required
-                />
-              </div>
+                  <div>
+                    <label
+                      htmlFor="share-expiry"
+                      className="block text-sm font-medium text-slate-700"
+                    >
+                      Expiry Date
+                    </label>
+                    <input
+                      id="share-expiry"
+                      type="date"
+                      value={expiryDate}
+                      onChange={(e) => setExpiryDate(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                      required
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="flex gap-2">
                 <button
@@ -172,7 +212,7 @@ export default function ShareItemsPage() {
                   disabled={loading}
                   className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
                 >
-                  {editingId ? 'Save Changes' : 'Create Listing'}
+                  {loading ? 'Saving...' : editingId ? 'Save Quantity' : 'Create Listing'}
                 </button>
                 {editingId && (
                   <button
@@ -189,27 +229,38 @@ export default function ShareItemsPage() {
         </div>
 
         <div className="lg:col-span-3">
-          <Card title="Your Temporary Listings">
-            {loading ? (
+          <Card title="Temporary Listings (Current Session)">
+            {loading && listings.length === 0 ? (
               <LoadingSpinner label="Loading listings..." />
             ) : listings.length === 0 ? (
               <EmptyState
-                title="No temporary listings"
+                title="No temporary listings created yet"
                 description="Use the form to offer extra winter relief supplies."
               />
             ) : (
               <ul className="divide-y divide-slate-100">
                 {listings.map((item) => (
                   <li
-                    key={item.id}
+                    key={item.temporaryInventoryId}
                     className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        Quantity: {item.quantity}
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-semibold text-slate-900">
+                          Quantity: {item.quantity}
+                        </p>
+                        <StatusBadge
+                          status={item.status || 'available'}
+                          label={item.status || 'available'}
+                        />
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Available: {item.availableStock ?? item.quantity} • Reserved:{' '}
+                        {item.reservedStock ?? 0}
                       </p>
                       <p className="text-xs text-slate-500">
-                        Location: {item.location} • Expires: {item.expiry_date}
+                        {formatCoordinates(item.location)} • Expires:{' '}
+                        {formatDateTime(item.expiryDate)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -218,7 +269,7 @@ export default function ShareItemsPage() {
                         onClick={() => startEditing(item)}
                         className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       >
-                        Edit
+                        Edit Qty
                       </button>
                       <button
                         type="button"

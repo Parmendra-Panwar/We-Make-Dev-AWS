@@ -36,7 +36,7 @@ export default function AppRouter() {
         </Route>
 
         {/* Inventory Owner Routes */}
-        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.OWNER]} />}>
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.INVENTORY]} />}>
           <Route path="/owner" element={<OwnerDashboardPage />} />
           <Route path="/transactions" element={<TransactionsPage />} />
         </Route>
@@ -44,7 +44,7 @@ export default function AppRouter() {
         {/* Shared Authenticated Routes */}
         <Route
           element={
-            <ProtectedRoute allowedRoles={[USER_ROLES.VOLUNTEER, USER_ROLES.OWNER]} />
+            <ProtectedRoute allowedRoles={[USER_ROLES.VOLUNTEER, USER_ROLES.INVENTORY]} />
           }
         >
           <Route path="/reservations" element={<ReservationsPage />} />

@@ -1,9 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit'
-import authReducer from '../features/auth/authSlice'
+import authReducer, { logout } from '../features/auth/authSlice'
 import requestsReducer from '../features/requests/requestsSlice'
 import inventoryReducer from '../features/inventory/inventorySlice'
 import listingsReducer from '../features/listings/listingsSlice'
 import reservationsReducer from '../features/reservations/reservationsSlice'
+import { setUnauthorizedHandler } from '../api/axiosClient'
 
 export const store = configureStore({
   reducer: {
@@ -13,4 +14,8 @@ export const store = configureStore({
     listings: listingsReducer,
     reservations: reservationsReducer,
   },
+})
+
+setUnauthorizedHandler(() => {
+  store.dispatch(logout())
 })

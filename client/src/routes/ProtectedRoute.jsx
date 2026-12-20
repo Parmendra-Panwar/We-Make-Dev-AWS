@@ -9,9 +9,11 @@ export default function ProtectedRoute({ allowedRoles }) {
     return <Navigate to="/login" replace />
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user?.role)) {
+  const accountType = user?.accountType
+
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(accountType)) {
     const fallback =
-      user?.role === USER_ROLES.OWNER ? '/owner' : '/volunteer'
+      accountType === USER_ROLES.INVENTORY ? '/owner' : '/volunteer'
     return <Navigate to={fallback} replace />
   }
 

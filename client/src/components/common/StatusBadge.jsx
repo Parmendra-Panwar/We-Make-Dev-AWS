@@ -3,6 +3,7 @@ import { REQUEST_STATUS_STYLES, getRequestStatusLabel } from '../../constants/st
 const GENERIC_STYLES = {
   verified: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   pending: 'bg-amber-100 text-amber-800 border-amber-200',
+  available: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   active: 'bg-sky-100 text-sky-800 border-sky-200',
   released: 'bg-slate-100 text-slate-700 border-slate-200',
   fulfilled: 'bg-emerald-100 text-emerald-800 border-emerald-200',
