@@ -5,6 +5,7 @@ import AlertBanner from '../components/common/AlertBanner'
 import Card from '../components/common/Card'
 import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
+import StatCard from '../components/common/StatCard'
 import StatusBadge from '../components/common/StatusBadge'
 import { fetchRequestById } from '../features/requests/requestsSlice'
 import {
@@ -68,9 +69,9 @@ export default function RequestDetailsPage() {
           action={
             <Link
               to="/requests"
-              className="inline-block rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+              className="inline-block rounded bg-zinc-950 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
             >
-              Back to My Requests
+              Back to Relief Requests
             </Link>
           }
         />
@@ -88,13 +89,22 @@ export default function RequestDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
         <div>
-          <Link to="/requests" className="text-sm font-medium text-sky-700 hover:text-sky-800">
-            ← Back to My Requests
+          <Link to="/requests" className="text-xs font-medium text-sky-700 hover:text-sky-800">
+            ← Back to Relief Requests
           </Link>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Request Details</h1>
-          <p className="font-mono text-xs text-slate-500">ID: {request.requestId}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+              Request Details
+            </h1>
+            <span className="rounded border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] text-zinc-500">
+              {request.requestId}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            Created {formatDateTime(request.createdAt)} • Updated {formatDateTime(request.updatedAt)}
+          </p>
         </div>
         <StatusBadge status={request.status} />
       </div>
@@ -114,100 +124,105 @@ export default function RequestDetailsPage() {
         />
       )}
 
-      <Card title="Progress Summary">
-        <div className="space-y-4">
-          <div className="grid gap-4 text-sm sm:grid-cols-4">
-            <div>
-              <span className="block text-xs text-slate-500">Requested</span>
-              <span className="text-lg font-semibold text-slate-900">{requestedQty}</span>
-            </div>
-            <div>
-              <span className="block text-xs text-slate-500">Reserved</span>
-              <span className="text-lg font-semibold text-slate-900">{reservedQty}</span>
-            </div>
-            <div>
-              <span className="block text-xs text-slate-500">Fulfilled</span>
-              <span className="text-lg font-semibold text-slate-900">{fulfilledQty}</span>
-            </div>
-            <div>
-              <span className="block text-xs text-slate-500">Search Area</span>
-              <span className="font-medium text-slate-900">
-                {formatCoordinates(request.location)} ({request.maxDistanceKm} km)
-              </span>
-            </div>
-          </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Requested" value={requestedQty} subtext="Total units needed" />
+        <StatCard label="Reserved" value={reservedQty} tone="amber" subtext="Held at source nodes" />
+        <StatCard label="Fulfilled" value={fulfilledQty} tone="emerald" subtext="Units delivered" />
+        <StatCard
+          label="Search Radius"
+          value={`${request.maxDistanceKm} km`}
+          tone="sky"
+          subtext={<span className="font-mono">{formatCoordinates(request.location)}</span>}
+        />
+      </div>
 
-          <div>
-            <div className="mb-1 flex justify-between text-xs text-slate-500">
-              <span>Reserved / Fulfilled Progress</span>
-              <span>{progressPercent}%</span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-sky-600 transition-all"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+      <Card title="Allocation Progress">
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs text-zinc-500">
+            <span>Combined Reserved &amp; Fulfilled Coverage</span>
+            <span className="font-mono font-semibold text-zinc-900 tabular-nums">
+              {progressPercent}%
+            </span>
           </div>
-
-          <p className="text-xs text-slate-500">
-            Created: {formatDateTime(request.createdAt)} • Last updated:{' '}
-            {formatDateTime(request.updatedAt)}
-          </p>
+          <div className="h-2 w-full overflow-hidden rounded-sm bg-zinc-100">
+            <div
+              className="h-full bg-sky-600 transition-all"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
         </div>
       </Card>
 
-      <Card title="Related Reservations" subtitle="Supplies reserved for this request.">
+      <Card
+        title="Linked Reservations"
+        subtitle="Supplies reserved from nearby collection centres and temporary listings."
+        noPadding
+      >
         {reservationsLoading ? (
           <LoadingSpinner label="Loading reservations..." />
         ) : reservations.length === 0 ? (
-          <EmptyState
-            title="No reservations linked yet"
-            description="Reservations appear here once nearby supplies are allocated to this request."
-          />
+          <div className="p-5">
+            <EmptyState
+              title="No reservations linked yet"
+              description="Reservations appear here once nearby supplies are allocated to this request."
+            />
+          </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {reservations.map((res) => (
-              <li
-                key={res.reservationId}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900">
-                      Quantity: {res.quantity}
-                    </span>
-                    <StatusBadge status={res.status} label={res.status} />
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Source type: {res.inventoryType || 'unknown'} • Reservation ID:{' '}
-                    <span className="font-mono">{res.reservationId}</span>
-                  </p>
-                </div>
-
-                {res.status === 'reserved' && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={actionLoadingId === res.reservationId}
-                      onClick={() => handleFulfill(res.reservationId)}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                    >
-                      Fulfill
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionLoadingId === res.reservationId}
-                      onClick={() => handleRelease(res.reservationId)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      Release
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-500 uppercase">
+                <tr>
+                  <th className="px-5 py-2.5">Reservation ID</th>
+                  <th className="px-4 py-2.5">Source Type</th>
+                  <th className="px-4 py-2.5">Quantity</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-5 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 bg-white">
+                {reservations.map((res) => (
+                  <tr key={res.reservationId} className="hover:bg-zinc-50/70">
+                    <td className="px-5 py-3 font-mono text-[11px] font-medium text-zinc-900">
+                      {res.reservationId}
+                    </td>
+                    <td className="px-4 py-3 capitalize text-zinc-600">
+                      {res.inventoryType || 'unknown'}
+                    </td>
+                    <td className="px-4 py-3 font-mono font-semibold text-zinc-900 tabular-nums">
+                      {res.quantity} units
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={res.status} label={res.status} />
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      {res.status === 'reserved' ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === res.reservationId}
+                            onClick={() => handleFulfill(res.reservationId)}
+                            className="rounded bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
+                          >
+                            Fulfill
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === res.reservationId}
+                            onClick={() => handleRelease(res.reservationId)}
+                            className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50"
+                          >
+                            Release
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-zinc-400">No actions</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

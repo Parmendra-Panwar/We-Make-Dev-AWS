@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import AlertBanner from '../components/common/AlertBanner'
 import Card from '../components/common/Card'
 import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import StatusBadge from '../components/common/StatusBadge'
+import { SearchIcon } from '../components/common/Icons'
 import {
   clearReservationsError,
   clearReservationsSuccess,
@@ -14,6 +15,8 @@ import {
 } from '../features/reservations/reservationsSlice'
 import { fetchMyRequests } from '../features/requests/requestsSlice'
 import { USER_ROLES } from '../constants/statusLabels'
+
+const STATUS_FILTERS = ['all', 'reserved', 'fulfilled', 'released']
 
 export default function ReservationsPage() {
   const dispatch = useDispatch()
@@ -29,6 +32,7 @@ export default function ReservationsPage() {
   } = useSelector((state) => state.reservations)
 
   const [requestIdInput, setRequestIdInput] = useState(activeRequestId || '')
+  const [statusFilter, setStatusFilter] = useState('all')
   const isVolunteer = user?.accountType === USER_ROLES.VOLUNTEER
 
   useEffect(() => {
@@ -51,12 +55,19 @@ export default function ReservationsPage() {
     }
   }
 
+  const filteredReservations = useMemo(() => {
+    if (statusFilter === 'all') return reservations
+    return reservations.filter((r) => String(r.status || '').toLowerCase() === statusFilter)
+  }, [reservations, statusFilter])
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reservations</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Look up reservations by Request ID and fulfill or release reserved supplies.
+      <div className="border-b border-zinc-200 pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+          Reservations &amp; Allocation
+        </h1>
+        <p className="mt-1 text-xs text-zinc-500">
+          Look up supply reservations by Request ID to fulfill or release allocated units.
         </p>
       </div>
 
@@ -76,18 +87,21 @@ export default function ReservationsPage() {
         />
       )}
 
-      <Card title="Find Reservations by Request ID">
+      <Card
+        title="Lookup Reservations"
+        subtitle="Enter a Request ID or select from your active relief requests."
+      >
         <div className="space-y-3">
           {isVolunteer && requests.length > 0 && (
             <div>
-              <label htmlFor="select-request" className="block text-xs font-medium text-slate-500">
-                Or select one of your requests
+              <label htmlFor="select-request" className="block text-xs font-medium text-zinc-700">
+                Quick Select Request
               </label>
               <select
                 id="select-request"
                 value={requestIdInput}
                 onChange={(e) => handleSelectRequest(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
               >
                 <option value="">-- Select a request --</option>
                 {requests.map((req) => (
@@ -100,17 +114,20 @@ export default function ReservationsPage() {
           )}
 
           <form onSubmit={handleLookup} className="flex flex-wrap gap-2">
-            <input
-              type="text"
-              value={requestIdInput}
-              onChange={(e) => setRequestIdInput(e.target.value)}
-              placeholder="Enter Request ID"
-              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-            />
+            <div className="relative flex-1">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="text"
+                value={requestIdInput}
+                onChange={(e) => setRequestIdInput(e.target.value)}
+                placeholder="Enter Request ID (e.g. req_...)"
+                className="w-full rounded border border-zinc-300 bg-white py-2 pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
+              />
+            </div>
             <button
               type="submit"
               disabled={loading || !requestIdInput.trim()}
-              className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+              className="rounded bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
             >
               {loading ? 'Loading...' : 'Load Reservations'}
             </button>
@@ -119,59 +136,101 @@ export default function ReservationsPage() {
       </Card>
 
       <Card
-        title="Reservation List"
-        subtitle={activeRequestId ? `Showing reservations for request ${activeRequestId}` : undefined}
+        title="Reservation Ledger"
+        subtitle={
+          activeRequestId ? `Showing reservations for request ${activeRequestId}` : undefined
+        }
+        noPadding
+        action={
+          reservations.length > 0 && (
+            <div className="flex items-center gap-1 rounded border border-zinc-200 bg-zinc-50 p-0.5">
+              {STATUS_FILTERS.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={`rounded px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+                    statusFilter === status
+                      ? 'bg-white text-zinc-950 shadow-2xs ring-1 ring-zinc-200'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+          )
+        }
       >
         {loading ? (
           <LoadingSpinner label="Loading reservations..." />
-        ) : reservations.length === 0 ? (
-          <EmptyState
-            title="No reservations loaded"
-            description="Enter or select a Request ID above to view its reservations."
-          />
+        ) : filteredReservations.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              title={reservations.length === 0 ? 'No reservations loaded' : 'No matching reservations'}
+              description={
+                reservations.length === 0
+                  ? 'Enter or select a Request ID above to view its reservations.'
+                  : 'Try changing the status filter above.'
+              }
+            />
+          </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {reservations.map((res) => (
-              <li
-                key={res.reservationId}
-                className="flex flex-wrap items-center justify-between gap-4 py-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-sm font-semibold text-slate-900">
-                      Quantity: {res.quantity}
-                    </span>
-                    <StatusBadge status={res.status} label={res.status} />
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Inventory type: {res.inventoryType || 'unknown'} • Reservation ID:{' '}
-                    <span className="font-mono">{res.reservationId}</span>
-                  </p>
-                </div>
-
-                {res.status === 'reserved' && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={actionLoadingId === res.reservationId}
-                      onClick={() => dispatch(fulfillReservation(res.reservationId))}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                    >
-                      Fulfill
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionLoadingId === res.reservationId}
-                      onClick={() => dispatch(releaseReservation(res.reservationId))}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      Release
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-500 uppercase">
+                <tr>
+                  <th className="px-5 py-2.5">Reservation ID</th>
+                  <th className="px-4 py-2.5">Inventory Source</th>
+                  <th className="px-4 py-2.5">Quantity</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-5 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 bg-white">
+                {filteredReservations.map((res) => (
+                  <tr key={res.reservationId} className="hover:bg-zinc-50/70">
+                    <td className="px-5 py-3 font-mono text-[11px] font-medium text-zinc-900">
+                      {res.reservationId}
+                    </td>
+                    <td className="px-4 py-3 capitalize text-zinc-600">
+                      {res.inventoryType || 'unknown'}
+                    </td>
+                    <td className="px-4 py-3 font-mono font-semibold text-zinc-900 tabular-nums">
+                      {res.quantity} units
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={res.status} label={res.status} />
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      {res.status === 'reserved' ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === res.reservationId}
+                            onClick={() => dispatch(fulfillReservation(res.reservationId))}
+                            className="rounded bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
+                          >
+                            Fulfill
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === res.reservationId}
+                            onClick={() => dispatch(releaseReservation(res.reservationId))}
+                            className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50"
+                          >
+                            Release
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-zinc-400">Completed</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

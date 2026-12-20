@@ -117,17 +117,19 @@ export default function ShareItemsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Share Extra Items</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Create and manage temporary inventory listings for extra winter supplies.
+      <div className="border-b border-zinc-200 pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+          Share Extra Items
+        </h1>
+        <p className="mt-1 text-xs text-zinc-500">
+          Publish and manage temporary inventory listings for surplus winter supplies.
         </p>
       </div>
 
       {!isVerified && (
         <AlertBanner
           type="warning"
-          message="Your volunteer registration is currently pending verification by an inventory owner. Verified status is required before listing temporary inventory."
+          message="Your volunteer account is currently pending verification by an inventory owner. Verified status is required before publishing temporary inventory."
         />
       )}
 
@@ -150,20 +152,20 @@ export default function ShareItemsPage() {
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-5">
           <Card
             title={editingId ? 'Update Listing Quantity' : 'Create Temporary Listing'}
             subtitle={
               editingId
-                ? 'Update the quantity for this temporary listing.'
-                : undefined
+                ? 'Adjust available quantity for the selected listing.'
+                : 'Specify unit count, pickup coordinates, and expiry date.'
             }
           >
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="share-qty" className="block text-sm font-medium text-slate-700">
-                  Item Quantity
+                <label htmlFor="share-qty" className="block text-xs font-medium text-zinc-700">
+                  Item Quantity (Units)
                 </label>
                 <input
                   id="share-qty"
@@ -172,7 +174,7 @@ export default function ShareItemsPage() {
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   placeholder="e.g. 8"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                  className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
                   required
                 />
               </div>
@@ -190,7 +192,7 @@ export default function ShareItemsPage() {
                   <div>
                     <label
                       htmlFor="share-expiry"
-                      className="block text-sm font-medium text-slate-700"
+                      className="block text-xs font-medium text-zinc-700"
                     >
                       Expiry Date
                     </label>
@@ -199,26 +201,26 @@ export default function ShareItemsPage() {
                       type="date"
                       value={expiryDate}
                       onChange={(e) => setExpiryDate(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                      className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
                       required
                     />
                   </div>
                 </>
               )}
 
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2 border-t border-zinc-100 pt-4">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                  className="rounded bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
                 >
-                  {loading ? 'Saving...' : editingId ? 'Save Quantity' : 'Create Listing'}
+                  {loading ? 'Saving...' : editingId ? 'Save Quantity' : 'Publish Listing'}
                 </button>
                 {editingId && (
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="rounded border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                   >
                     Cancel
                   </button>
@@ -228,60 +230,79 @@ export default function ShareItemsPage() {
           </Card>
         </div>
 
-        <div className="lg:col-span-3">
-          <Card title="Temporary Listings (Current Session)">
+        <div className="lg:col-span-7">
+          <Card
+            title="Temporary Listings"
+            subtitle="Active temporary supply nodes created in this session."
+            noPadding
+          >
             {loading && listings.length === 0 ? (
               <LoadingSpinner label="Loading listings..." />
             ) : listings.length === 0 ? (
-              <EmptyState
-                title="No temporary listings created yet"
-                description="Use the form to offer extra winter relief supplies."
-              />
+              <div className="p-5">
+                <EmptyState
+                  title="No temporary listings created yet"
+                  description="Use the form to offer extra winter relief supplies to nearby requests."
+                />
+              </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {listings.map((item) => (
-                  <li
-                    key={item.temporaryInventoryId}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-slate-900">
-                          Quantity: {item.quantity}
-                        </p>
-                        <StatusBadge
-                          status={item.status || 'available'}
-                          label={item.status || 'available'}
-                        />
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        Available: {item.availableStock ?? item.quantity} • Reserved:{' '}
-                        {item.reservedStock ?? 0}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {formatCoordinates(item.location)} • Expires:{' '}
-                        {formatDateTime(item.expiryDate)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startEditing(item)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        Edit Qty
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(item)}
-                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-500 uppercase">
+                    <tr>
+                      <th className="px-5 py-2.5">Qty (Avail / Res)</th>
+                      <th className="px-4 py-2.5">Coordinates</th>
+                      <th className="px-4 py-2.5">Expires</th>
+                      <th className="px-4 py-2.5">Status</th>
+                      <th className="px-5 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white">
+                    {listings.map((item) => (
+                      <tr key={item.temporaryInventoryId} className="hover:bg-zinc-50/70">
+                        <td className="px-5 py-3">
+                          <div className="font-mono font-semibold text-zinc-900 tabular-nums">
+                            {item.quantity} units
+                          </div>
+                          <div className="text-[11px] text-zinc-400 tabular-nums">
+                            {item.availableStock ?? item.quantity} avail / {item.reservedStock ?? 0} res
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-600">
+                          {formatCoordinates(item.location)}
+                        </td>
+                        <td className="px-4 py-3 text-zinc-500 tabular-nums">
+                          {formatDateTime(item.expiryDate)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge
+                            status={item.status || 'available'}
+                            label={item.status || 'available'}
+                          />
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => startEditing(item)}
+                              className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(item)}
+                              className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Card>
         </div>

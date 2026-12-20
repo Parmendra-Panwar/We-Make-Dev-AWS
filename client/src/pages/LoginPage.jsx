@@ -40,11 +40,17 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-4">
-      <Card
-        title="Log In to WarmGridLink"
-        subtitle="Access your volunteer or inventory owner workspace."
-      >
+    <div className="mx-auto max-w-md py-6">
+      <div className="mb-5">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+          Sign in to WarmGridLink
+        </h1>
+        <p className="mt-1 text-xs text-zinc-500">
+          Access your volunteer field workspace or collection centre console.
+        </p>
+      </div>
+
+      <Card>
         <form onSubmit={handleSubmit} className="space-y-4">
           {(localError || error) && (
             <AlertBanner
@@ -58,37 +64,50 @@ export default function LoginPage() {
           )}
 
           <div>
-            <label htmlFor="login-role" className="block text-sm font-medium text-slate-700">
-              Account Type
-            </label>
-            <select
-              id="login-role"
-              value={accountType}
-              onChange={(e) => setAccountType(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-            >
-              <option value={USER_ROLES.VOLUNTEER}>Volunteer</option>
-              <option value={USER_ROLES.INVENTORY}>Inventory Owner</option>
-            </select>
+            <span className="block text-xs font-medium text-zinc-700">Account Type</span>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded border border-zinc-200 bg-zinc-50 p-1">
+              <button
+                type="button"
+                onClick={() => setAccountType(USER_ROLES.VOLUNTEER)}
+                className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                  accountType === USER_ROLES.VOLUNTEER
+                    ? 'bg-white text-zinc-950 shadow-2xs ring-1 ring-zinc-200'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                Volunteer
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccountType(USER_ROLES.INVENTORY)}
+                className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                  accountType === USER_ROLES.INVENTORY
+                    ? 'bg-white text-zinc-950 shadow-2xs ring-1 ring-zinc-200'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                Inventory Owner
+              </button>
+            </div>
           </div>
 
           <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-              Email
+            <label htmlFor="login-email" className="block text-xs font-medium text-zinc-700">
+              Email Address
             </label>
             <input
               id="login-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.org"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+              placeholder="operator@warmgridlink.org"
+              className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="login-password" className="block text-xs font-medium text-zinc-700">
               Password
             </label>
             <input
@@ -97,7 +116,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+              className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
               required
             />
           </div>
@@ -105,15 +124,15 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+            className="w-full rounded bg-zinc-950 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
           >
-            {loading ? 'Logging in...' : 'Log In'}
+            {loading ? 'Signing in...' : 'Sign In'}
           </button>
 
-          <p className="text-center text-sm text-slate-600">
+          <p className="border-t border-zinc-100 pt-3 text-center text-xs text-zinc-500">
             Need an account?{' '}
             <Link to="/signup" className="font-semibold text-sky-700 hover:text-sky-800">
-              Sign up
+              Create an account
             </Link>
           </p>
         </form>

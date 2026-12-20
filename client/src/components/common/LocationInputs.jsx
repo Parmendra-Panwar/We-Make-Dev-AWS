@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CompassIcon } from './Icons'
 
 export default function LocationInputs({
   lat,
@@ -34,20 +35,21 @@ export default function LocationInputs({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="block text-sm font-medium text-slate-700">{label}</span>
+        <span className="block text-xs font-medium text-zinc-700">{label}</span>
         <button
           type="button"
           onClick={handleUseCurrentLocation}
           disabled={locating}
-          className="text-xs font-medium text-sky-700 hover:text-sky-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 transition-colors hover:text-sky-800 disabled:opacity-50"
         >
+          <CompassIcon className="h-3.5 w-3.5" />
           {locating ? 'Locating...' : 'Use current location'}
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <div>
-          <label htmlFor="coord-lat" className="block text-xs text-slate-500">
+          <label htmlFor="coord-lat" className="block text-[11px] font-medium text-zinc-500">
             Latitude
           </label>
           <input
@@ -56,13 +58,13 @@ export default function LocationInputs({
             step="any"
             value={lat}
             onChange={(e) => onLatChange(e.target.value)}
-            placeholder="e.g. 23.2156"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+            placeholder="23.2156"
+            className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-1.5 font-mono text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
             required={required}
           />
         </div>
         <div>
-          <label htmlFor="coord-lon" className="block text-xs text-slate-500">
+          <label htmlFor="coord-lon" className="block text-[11px] font-medium text-zinc-500">
             Longitude
           </label>
           <input
@@ -71,8 +73,8 @@ export default function LocationInputs({
             step="any"
             value={lon}
             onChange={(e) => onLonChange(e.target.value)}
-            placeholder="e.g. 77.4305"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+            placeholder="77.4305"
+            className="mt-1 w-full rounded border border-zinc-300 bg-white px-3 py-1.5 font-mono text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none"
             required={required}
           />
         </div>
