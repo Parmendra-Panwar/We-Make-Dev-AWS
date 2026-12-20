@@ -200,7 +200,7 @@ export default function RequestsPage() {
                           to={`/requests/${req.requestId}`}
                           className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
                         >
-                          View Details
+                          View
                         </Link>
                       </td>
                     </tr>
