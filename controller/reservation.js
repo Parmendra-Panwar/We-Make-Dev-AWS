@@ -11,11 +11,16 @@ import { TABLES } from "../config/tables.js";
 import {
   findReservationById,
   findReservationsByRequest,
+  findReservationsByInventory,
 } from "../models/Reservation.js";
 
 import {
   findRequestById,
 } from "../models/Request.js";
+
+import {
+  findTemporaryInventoryByVolunteer,
+} from "../models/TemporaryInventory.js";
 
 const db = connectDB();
 
@@ -35,6 +40,40 @@ const canManageReservation = (
     user.userType === "volunteer" &&
     user.volunteerId === reservation.inventoryIdOwner
   );
+};
+
+// GET INCOMING RESERVATIONS FOR INVENTORY OR TEMPORARY INVENTORY OWNER
+export const getIncomingReservations = async (req, res) => {
+  let reservations = [];
+
+  if (req.user.userType === "inventory") {
+    reservations = await findReservationsByInventory(req.user.inventoryId);
+  } else if (req.user.userType === "volunteer") {
+    const tempInventories = await findTemporaryInventoryByVolunteer(
+      req.user.volunteerId
+    );
+    const lists = await Promise.all(
+      (tempInventories || []).map((inv) =>
+        findReservationsByInventory(inv.temporaryInventoryId)
+      )
+    );
+    reservations = lists.flat();
+  } else {
+    return res.status(403).json({
+      success: false,
+      message: "Unauthorized access.",
+    });
+  }
+
+  reservations.sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  );
+
+  res.status(200).json({
+    success: true,
+    count: reservations.length,
+    reservations,
+  });
 };
 
 // GET RESERVATIONS OF A REQUEST

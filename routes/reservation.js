@@ -2,6 +2,7 @@
 import express from "express";
 
 import {
+  getIncomingReservations,
   getRequestReservations,
   fulfillReservation,
   releaseReservation,
@@ -13,6 +14,8 @@ import wrapAsync from "../utils/wrapAsync.js";
 const router = express.Router();
 
 router.use(isloggedIn);
+
+router.get("/incoming", wrapAsync(getIncomingReservations));
 
 router.get("/request/:requestId", wrapAsync(getRequestReservations));
 
