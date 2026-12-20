@@ -50,6 +50,9 @@ app.use(express.json());
 import inventoryRouter from "./routes/inventory.js";
 import userAuthRouter from "./routes/userAuth.js";
 import temporaryInventoryRouter from "./routes/TemporaryInventory.js";
+import inventoryTransaction from "./routes/inventoryTransaction.js";
+import request from "./routes/request.js";
+import reservation from "./routes/reservation.js";
 
 import { startTemporaryInventoryCleanup } from "./controller/TemporaryInventory.js";
 
@@ -60,6 +63,9 @@ app.get("/", (req, res) => {
 app.use("/api/v1/auth", userAuthRouter);
 app.use("/api/v1/inventory", inventoryRouter);
 app.use("/api/v1/temporary-inventory", temporaryInventoryRouter);
+app.use("/api/v1/inventory-transaction", inventoryTransaction);
+app.use("/api/v1/requests", request);
+app.use("/api/v1/reservations", reservation);
 
 startTemporaryInventoryCleanup();
 

@@ -8,8 +8,11 @@ export const createRequest = (data) =>
     volunteerId: data.volunteerId,
     requestedQuantity: data.requestedQuantity,
     fulfilledQuantity: 0,
+    reservedQuantity: 0,
     location: data.location,
+    gridId: data.gridId,
     status: "searching",
+    maxDistanceKm: data.maxDistanceKm,
     createdAt: new Date().toISOString(),
   });
 

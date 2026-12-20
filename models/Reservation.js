@@ -10,6 +10,7 @@ export const createReservation = (data) =>
     quantity: data.quantity,
     expiryTime: data.expiryTime,
     status: "reserved",
+    createdAt: new Date().toISOString(),
   });
 
 export const findReservationById = (id) =>

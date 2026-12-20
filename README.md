@@ -6,9 +6,9 @@
 
 ### 2. Core Models
 1. **Volunteer:** Name, contact, location, verification status.
-2. **Inventory:** Owner, fixed location (lat/lon), gridId, totalStock, availableStock.
+2. **Inventory:** Owner, fixed location (lat/lon), gridId, totalStock, availableStock, reservedStock.
 3. **TemporaryInventory:** Volunteer, quantity, lat/lon, gridId, expiryDate, availableStock, status, reservedStock.
-4. **Request:** Volunteer, requestedQuantity, location, status, fulfilledQuantity.
+4. **Request:** Volunteer, requestedQuantity, location, status, fulfilledQuantity, reservedQuantity, gridId, maxDistanceKm.
 5. **Reservation:** RequestId, inventoryId, quantity, expiryTime, status.
 6. **InventoryTransaction:** InventoryId, transactionType, quantity, requestId, timestamp.
 

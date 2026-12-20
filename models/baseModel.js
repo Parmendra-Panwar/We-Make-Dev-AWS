@@ -40,19 +40,29 @@ export const createModel = (tableName, primaryKey) => ({
   },
 
   async findByIndex(indexName, keyName, value) {
-    const result = await db.send(new QueryCommand({
-      TableName: tableName,
-      IndexName: indexName,
-      KeyConditionExpression: "#key = :value",
-      ExpressionAttributeNames: {
-        "#key": keyName,
-      },
-      ExpressionAttributeValues: {
-        ":value": value,
-      },
-    }));
+    const items = [];
+    let lastEvaluatedKey;
 
-    return result.Items || [];
+    do {
+      const result = await db.send(new QueryCommand({
+        TableName: tableName,
+        IndexName: indexName,
+        KeyConditionExpression: "#key = :value",
+        ExpressionAttributeNames: {
+          "#key": keyName,
+        },
+        ExpressionAttributeValues: {
+          ":value": value,
+        },
+        ExclusiveStartKey: lastEvaluatedKey,
+      }));
+
+      items.push(...(result.Items || []));
+      lastEvaluatedKey = result.LastEvaluatedKey;
+
+    } while (lastEvaluatedKey);
+
+    return items;
   },
 
   async update(id, updates) {
