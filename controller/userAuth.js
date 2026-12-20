@@ -50,10 +50,14 @@ const generateToken = (id, accountType) =>
 
 // POST /signup
 export const signup = async (req, res) => {
-  const { accountType, email, password } = req.body;
+  const { accountType, email, password, name, location, contact } = req.body;
 
-  if (!accountType || !email || !password) {
+  if (!accountType || !email || !password || !name) {
     throw new ExpressError(400, "Required fields are missing");
+  }
+
+  if (accountType === "volunteer" && !contact) {
+    throw new ExpressError(400, "Contact is required for volunteer signup");
   }
 
   if (!["volunteer", "inventory"].includes(accountType)) {
@@ -64,6 +68,16 @@ export const signup = async (req, res) => {
     throw new ExpressError(400, "Password must be at least 8 characters");
   }
 
+  if (
+    !location ||
+    typeof location.lat !== "number" ||
+    typeof location.lon !== "number" ||
+    location.lat < -90 || location.lat > 90 ||
+    location.lon < -180 || location.lon > 180
+  ) {
+    throw new ExpressError(400, "Valid location (lat, lon) is required");
+  }
+
   const model = getModel(accountType);
 
   const existingUser = await model.findByEmail(email);
@@ -72,9 +86,12 @@ export const signup = async (req, res) => {
     throw new ExpressError(409, "Email already registered");
   }
 
+  const gridId = calculateGridId(location.lat, location.lon);
+
   const user = await model.create({
     ...req.body,
     email: email.trim().toLowerCase(),
+    gridId,
   });
 
   const id = user.volunteerId || user.inventoryId;
@@ -163,11 +180,12 @@ export const updateProfile = async (req, res) => {
   }
 
   const user = await model.update(id, updates);
+  const { passwordHash, ...safeUser } = user;
 
   res.json({
     success: true,
     message: "Profile updated",
-    user,
+    user: safeUser,
   });
 };
 

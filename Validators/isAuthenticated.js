@@ -1,7 +1,7 @@
 
 import jwt from "jsonwebtoken";
-import { findVolunteerById } from "../models/volunteer.js";
-import { findInventoryById } from "../models/inventory.js";
+import { findVolunteerById } from "../models/Volunteer.js";
+import { findInventoryById } from "../models/Inventory.js";
 
 export const isloggedIn = async (req, res, next) => {
   try {
@@ -41,7 +41,7 @@ export const isloggedIn = async (req, res, next) => {
       });
     }
 
-    req.user = { ...user, accountType };
+    req.user = { ...user, id, accountType, userType: accountType };
 
     next();
   } catch (error) {

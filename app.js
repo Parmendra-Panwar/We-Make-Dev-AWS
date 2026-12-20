@@ -49,12 +49,12 @@ app.use(express.json());
 // 3. Routes
 import inventoryRouter from "./routes/inventory.js";
 import userAuthRouter from "./routes/userAuth.js";
-import temporaryInventoryRouter from "./routes/TemporaryInventory.js";
+import temporaryInventoryRouter from "./routes/temporaryInventory.js";
 import inventoryTransaction from "./routes/inventoryTransaction.js";
 import request from "./routes/request.js";
 import reservation from "./routes/reservation.js";
 
-import { startTemporaryInventoryCleanup } from "./controller/TemporaryInventory.js";
+import { startTemporaryInventoryCleanup } from "./controller/temporaryInventory.js";
 
 app.get("/", (req, res) => {
   res.json({ message: "WarmGridLink API is live and secure!" });
@@ -70,7 +70,7 @@ app.use("/api/v1/reservations", reservation);
 startTemporaryInventoryCleanup();
 
 // 4. Error Handlers
-app.all("*", (req, res, next) => {
+app.use((req, res, next) => {
   next(new ExpressError(404, "Route not found"));
 });
 

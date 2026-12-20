@@ -1,7 +1,7 @@
 
 import {
   findTransactionsByInventory,
-} from "../models/inventoryTransaction.js";
+} from "../models/InventoryTransaction.js";
 
 export const getInventoryTransactions = async (req, res) => {
   if (req.user?.userType !== "inventory") {

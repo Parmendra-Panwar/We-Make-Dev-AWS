@@ -2,6 +2,10 @@ import {
   findInventoryById,
   adjustInventoryStock,
 } from "../models/Inventory.js";
+import {
+  findVolunteerById,
+  updateVolunteer,
+} from "../models/Volunteer.js";
 
 const isInventoryOwner = (req) =>
   req.user?.userType === "inventory";
@@ -101,4 +105,45 @@ export const updateStock = async (req, res) => {
 
     throw error;
   }
+};
+
+export const verifyVolunteerAccount = async (req, res) => {
+  if (!isInventoryOwner(req)) {
+    return res.status(403).json({
+      success: false,
+      message: "Only inventory owners can verify volunteers.",
+    });
+  }
+
+  const { volunteerId } = req.params;
+  const { status = "verified" } = req.body || {};
+
+  if (!["verified", "rejected"].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "Status must be 'verified' or 'rejected'.",
+    });
+  }
+
+  const volunteer = await findVolunteerById(volunteerId);
+  if (!volunteer) {
+    return res.status(404).json({
+      success: false,
+      message: "Volunteer not found.",
+    });
+  }
+
+  const updated = await updateVolunteer(volunteerId, {
+    verificationStatus: status,
+    verifiedBy: req.user.inventoryId,
+    verifiedAt: new Date().toISOString(),
+  });
+
+  const { passwordHash, ...safeVolunteer } = updated;
+
+  res.status(200).json({
+    success: true,
+    message: `Volunteer ${status} successfully.`,
+    volunteer: safeVolunteer,
+  });
 };
