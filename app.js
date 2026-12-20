@@ -48,12 +48,20 @@ app.use(express.json());
 
 // 3. Routes
 import inventoryRouter from "./routes/inventory.js";
+import userAuthRouter from "./routes/userAuth.js";
+import temporaryInventoryRouter from "./routes/TemporaryInventory.js";
+
+import { startTemporaryInventoryCleanup } from "./controller/TemporaryInventory.js";
 
 app.get("/", (req, res) => {
-  res.json({ message: "TripLinker API is live and secure!" });
+  res.json({ message: "WarmGridLink API is live and secure!" });
 });
 
-app.use("/api/v1/listings", inventoryRouter);
+app.use("/api/v1/auth", userAuthRouter);
+app.use("/api/v1/inventory", inventoryRouter);
+app.use("/api/v1/temporary-inventory", temporaryInventoryRouter);
+
+startTemporaryInventoryCleanup();
 
 // 4. Error Handlers
 app.all("*", (req, res, next) => {

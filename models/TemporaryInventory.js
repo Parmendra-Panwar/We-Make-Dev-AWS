@@ -11,6 +11,7 @@ export const createTemporaryInventory = (data) =>
     volunteerId: data.volunteerId,
     quantity: data.quantity,
     availableStock: data.quantity,
+    reservedStock: 0,
     location: data.location,
     gridId: data.gridId,
     expiryDate: data.expiryDate,
