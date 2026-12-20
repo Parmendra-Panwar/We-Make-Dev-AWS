@@ -9,6 +9,7 @@ import { SearchIcon } from '../components/common/Icons'
 import {
   clearReservationsError,
   clearReservationsSuccess,
+  fetchIncomingReservations,
   fetchReservationsByRequest,
   fulfillReservation,
   releaseReservation,
@@ -34,12 +35,21 @@ export default function ReservationsPage() {
   const [requestIdInput, setRequestIdInput] = useState(activeRequestId || '')
   const [statusFilter, setStatusFilter] = useState('all')
   const isVolunteer = user?.accountType === USER_ROLES.VOLUNTEER
+  const isInventory = user?.accountType === USER_ROLES.INVENTORY
+  const [viewMode, setViewMode] = useState(activeRequestId ? 'byRequest' : 'incoming')
 
   useEffect(() => {
-    if (isVolunteer && requests.length === 0) {
-      dispatch(fetchMyRequests())
+    if (isInventory) {
+      dispatch(fetchIncomingReservations())
+    } else if (isVolunteer) {
+      if (requests.length === 0) {
+        dispatch(fetchMyRequests())
+      }
+      if (viewMode === 'incoming') {
+        dispatch(fetchIncomingReservations())
+      }
     }
-  }, [dispatch, isVolunteer, requests.length])
+  }, [dispatch, isInventory, isVolunteer, requests.length, viewMode])
 
   const handleLookup = (e) => {
     e.preventDefault()
@@ -87,10 +97,38 @@ export default function ReservationsPage() {
         />
       )}
 
-      <Card
-        title="Lookup Reservations"
-        subtitle="Enter a Request ID or select from your active relief requests."
-      >
+      {isVolunteer && (
+        <div className="flex items-center gap-2 border-b border-zinc-200 pb-3">
+          <button
+            type="button"
+            onClick={() => setViewMode('incoming')}
+            className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+              viewMode === 'incoming'
+                ? 'bg-zinc-950 text-white'
+                : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+            }`}
+          >
+            Incoming (Temporary Inventory)
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('byRequest')}
+            className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+              viewMode === 'byRequest'
+                ? 'bg-zinc-950 text-white'
+                : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+            }`}
+          >
+            Lookup by Request ID
+          </button>
+        </div>
+      )}
+
+      {isVolunteer && viewMode === 'byRequest' && (
+        <Card
+          title="Lookup Reservations"
+          subtitle="Enter a Request ID or select from your active relief requests."
+        >
         <div className="space-y-3">
           {isVolunteer && requests.length > 0 && (
             <div>
@@ -134,11 +172,22 @@ export default function ReservationsPage() {
           </form>
         </div>
       </Card>
+      )}
 
       <Card
-        title="Reservation Ledger"
+        title={
+          isInventory || viewMode === 'incoming'
+            ? 'Incoming Reservation Requests'
+            : 'Reservation Ledger'
+        }
         subtitle={
-          activeRequestId ? `Showing reservations for request ${activeRequestId}` : undefined
+          activeRequestId
+            ? `Showing reservations for request ${activeRequestId}`
+            : isInventory
+              ? 'Reservations placed against your inventory. Fulfill to confirm handover or release to return stock.'
+              : viewMode === 'incoming'
+                ? 'Reservations placed against your shared temporary inventory.'
+                : undefined
         }
         noPadding
         action={
@@ -167,10 +216,12 @@ export default function ReservationsPage() {
         ) : filteredReservations.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              title={reservations.length === 0 ? 'No reservations loaded' : 'No matching reservations'}
+              title={reservations.length === 0 ? 'No reservations found' : 'No matching reservations'}
               description={
                 reservations.length === 0
-                  ? 'Enter or select a Request ID above to view its reservations.'
+                  ? isInventory || viewMode === 'incoming'
+                    ? 'There are no reservation requests for your inventory yet.'
+                    : 'Enter or select a Request ID above to view its reservations.'
                   : 'Try changing the status filter above.'
               }
             />

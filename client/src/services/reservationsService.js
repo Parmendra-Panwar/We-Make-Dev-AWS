@@ -1,6 +1,11 @@
 import axiosClient from '../api/axiosClient'
 
 const reservationsService = {
+  async getIncomingReservations() {
+    const { data } = await axiosClient.get('/api/v1/reservations/incoming')
+    return data
+  },
+
   async getReservationsByRequest(requestId) {
     const { data } = await axiosClient.get(
       `/api/v1/reservations/request/${encodeURIComponent(requestId)}`

@@ -171,7 +171,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
   return (
     <>
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden w-60 shrink-0 lg:block">{sidebarContent}</aside>
+      <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">{sidebarContent}</aside>
 
       {/* Mobile / Tablet Slide-over */}
       {mobileOpen && (

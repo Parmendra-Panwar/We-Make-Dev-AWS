@@ -2,6 +2,17 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import reservationsService from '../../services/reservationsService'
 import { extractApiErrorMessage } from '../../utils/apiError'
 
+export const fetchIncomingReservations = createAsyncThunk(
+  'reservations/fetchIncoming',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await reservationsService.getIncomingReservations()
+    } catch (error) {
+      return rejectWithValue(extractApiErrorMessage(error, 'Unable to load incoming reservations.'))
+    }
+  }
+)
+
 export const fetchReservationsByRequest = createAsyncThunk(
   'reservations/fetchByRequest',
   async (requestId, { rejectWithValue }) => {
@@ -60,6 +71,21 @@ const reservationsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Fetch incoming reservations
+      .addCase(fetchIncomingReservations.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchIncomingReservations.fulfilled, (state, action) => {
+        state.loading = false
+        state.items = action.payload?.reservations || []
+        state.count = action.payload?.count ?? state.items.length
+        state.activeRequestId = null
+      })
+      .addCase(fetchIncomingReservations.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
       // Fetch by request
       .addCase(fetchReservationsByRequest.pending, (state) => {
         state.loading = true
